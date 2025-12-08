@@ -111,10 +111,23 @@ module "s3_bucket" {
   tags = local.tags
 }
 
+resource "aws_kms_key" "flow_log" {
+  description             = "KMS key for CloudWatch Log Group encryption"
+  deletion_window_in_days = 7
+
+  tags = local.tags
+}
+
+resource "aws_kms_alias" "flow_log" {
+  name          = "alias/${local.name}-flow-log"
+  target_key_id = aws_kms_key.flow_log.key_id
+}
+
 resource "aws_cloudwatch_log_group" "flow_log" {
   name_prefix = "/aws/flow-log/vpc/${module.vpc.vpc_id}/${local.name}-external-"
 
   retention_in_days = 7
+  kms_key_id        = aws_kms_key.flow_log.arn
 
   tags = local.tags
 }
